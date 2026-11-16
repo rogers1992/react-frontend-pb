@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import DataTable from "../../components/common/DataTable";
+import CategoryFilter from "../../components/common/CategoryFilter";
 import ConfirmDialog from "../../components/common/ConfirmDialog";
 import Button from "../../components/ui/button/Button";
 import { PlusIcon } from "../../icons";
@@ -80,7 +81,7 @@ export default function InventoryIndex() {
       const [inventoryData, productsData, warehousesData, summaryRes, categoriesData] =
         await Promise.all([
           inventoryService.getAll(0, 1000, signal),
-          productService.getAll(0, 1000, undefined, undefined, signal),
+          productService.getAll(0, 1000, undefined, undefined, undefined, signal),
           warehouseService.getAll(0, 100, signal),
           api.get("/inventory/summary", { signal }),
           categoryService.getAll(signal),
@@ -373,31 +374,15 @@ export default function InventoryIndex() {
         </div>
       </div>
 
-      <div className="flex gap-2 overflow-x-auto pb-1 custom-scrollbar mt-4 mb-4">
-        <button
-          onClick={() => { setSelectedCategory("all"); setPage(0); }}
-          className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-medium transition ${
-            selectedCategory === "all"
-              ? "bg-brand-500 text-white"
-              : "bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700"
-          }`}
-        >
-          Todos
-        </button>
-        {categories.map((cat) => (
-          <button
-            key={cat.id}
-            onClick={() => { setSelectedCategory(cat.id); setPage(0); }}
-            className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-medium transition ${
-              selectedCategory === cat.id
-                ? "bg-brand-500 text-white"
-                : "bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700"
-            }`}
-          >
-            {cat.name}
-          </button>
-        ))}
-      </div>
+      <CategoryFilter
+        categories={categories}
+        selectedCategory={selectedCategory}
+        onCategoryChange={(id) => {
+          setSelectedCategory(id);
+          setPage(0);
+        }}
+        className="mt-4 mb-4"
+      />
 
       {/* Desktop: table */}
       <div className="hidden md:block">

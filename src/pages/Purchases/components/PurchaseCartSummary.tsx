@@ -57,7 +57,7 @@ export default function PurchaseCartSummary({
   }, [cart]);
 
   return (
-    <div className="sticky top-4 rounded-xl border border-gray-200 bg-white dark:border-white/[0.05] dark:bg-gray-800 p-5 space-y-5">
+    <div className="xl:fixed xl:top-20 xl:right-6 xl:w-[400px] rounded-xl border border-gray-200 bg-white dark:border-white/[0.05] dark:bg-gray-800 p-5 space-y-5 xl:z-30 xl:max-h-[calc(100vh-6rem)] xl:overflow-y-auto custom-scrollbar">
       <h3 className="text-lg font-semibold text-gray-800 dark:text-white/90">
         Resumen de Compra
       </h3>
@@ -66,8 +66,8 @@ export default function PurchaseCartSummary({
         <span className="text-error-500">*</span> Campos obligatorios
       </p>
 
-      {/* Supplier selector */}
-      <div>
+      {/* Supplier selector (desktop only) */}
+      <div className="hidden lg:block">
         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
           Proveedor <span className="text-error-500">*</span>
         </label>
@@ -92,8 +92,8 @@ export default function PurchaseCartSummary({
         </select>
       </div>
 
-      {/* Warehouse selector */}
-      <div>
+      {/* Warehouse selector (desktop only) */}
+      <div className="hidden lg:block">
         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
           Almacén <span className="text-error-500">*</span>
         </label>

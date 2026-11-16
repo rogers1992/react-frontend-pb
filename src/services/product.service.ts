@@ -34,10 +34,11 @@ export const productService = {
     limit = 10,
     search?: string,
     includeInactive?: boolean,
+    wholesaleOnly?: boolean,
     signal?: AbortSignal,
   ): Promise<PaginationMeta<Product>> => {
     const response = await api.get<PaginationMeta<Product>>("/products", {
-      params: { skip, limit, search, include_inactive: includeInactive },
+      params: { skip, limit, search, include_inactive: includeInactive, wholesale_only: wholesaleOnly },
       signal,
     });
     return response.data;

@@ -42,7 +42,6 @@ export default function SalesIndex() {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
   const [selectedWarehouse, setSelectedWarehouse] = useState<Warehouse | null>(null);
-  const [paymentMethod, setPaymentMethod] = useState("efectivo");
   const [notes, setNotes] = useState("");
   const [warehouseInventory, setWarehouseInventory] = useState<Map<number, number>>(new Map());
   const [showReview, setShowReview] = useState(false);
@@ -80,7 +79,7 @@ export default function SalesIndex() {
 
     try {
       const [productsData, categoriesData, customersData, warehousesData] = await Promise.all([
-        productService.getAll(0, 1000, undefined, undefined, signal),
+        productService.getAll(0, 1000, undefined, undefined, undefined, signal),
         categoryService.getAll(signal),
         customerService.getAll(0, 100, undefined, undefined, undefined, signal),
         warehouseService.getAll(0, 100, signal),
@@ -152,7 +151,6 @@ export default function SalesIndex() {
     if (prevWarehouseIdRef.current !== null && prevWarehouseIdRef.current !== selectedWarehouse?.id) {
       setCart([]);
       setSelectedCustomer(null);
-      setPaymentMethod("efectivo");
       setNotes("");
       setShowValidation(false);
     }
@@ -168,9 +166,9 @@ export default function SalesIndex() {
         );
       }
       const isWholesale = !!selectedWarehouse?.is_wholesale && product.wholesale_price != null;
-      return [...prev, { product, quantity, discount: 0, isWholesale, paymentMethod: paymentMethod || "efectivo" }];
+      return [...prev, { product, quantity, discount: 0, isWholesale, paymentMethod: "efectivo" }];
     });
-  }, [selectedWarehouse, paymentMethod]);
+  }, [selectedWarehouse]);
 
   const handleProductClick = useCallback((product: Product) => {
     setSelectedProduct(product);
@@ -209,15 +207,9 @@ export default function SalesIndex() {
 
   const clearCart = useCallback(() => {
     setCart([]);
-    setPaymentMethod("efectivo");
     setNotes("");
     setShowValidation(false);
   }, []);
-
-  const applyPaymentMethodToAll = useCallback(() => {
-    const method = paymentMethod || "efectivo";
-    setCart((prev) => prev.map((i) => ({ ...i, paymentMethod: method })));
-  }, [paymentMethod]);
 
   const openReview = useCallback(() => {
     if (cart.length === 0) return;
@@ -331,8 +323,8 @@ export default function SalesIndex() {
       <PageMeta title="Ventas | Paraiso Biker" description="Punto de venta - Paraiso Biker" />
       <PageBreadcrumb pageTitle="Ventas" />
 
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-        <div className="xl:col-span-2">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2">
           <ProductGrid
             products={products}
             categories={categories}
@@ -350,9 +342,17 @@ export default function SalesIndex() {
             onSortChange={(sort) => setSortBy(sort as "name-asc" | "name-desc" | "price-asc" | "price-desc" | "stock")}
             hideOutOfStock={hideOutOfStock}
             onHideOutOfStockChange={setHideOutOfStock}
+            warehouses={warehouses}
+            selectedWarehouse={selectedWarehouse}
+            onSelectWarehouse={setSelectedWarehouse}
+            showValidation={showValidation}
+            hasNoWarehouses={warehouses.length === 0}
+            customers={customers}
+            selectedCustomer={selectedCustomer}
+            onSelectCustomer={setSelectedCustomer}
           />
         </div>
-        <div className="xl:col-span-1">
+        <div className="lg:col-span-1">
           <CartDrawer
             itemCount={cart.reduce((s, i) => s + i.quantity, 0)}
             total={cartTotal}
@@ -363,10 +363,6 @@ export default function SalesIndex() {
               selectedCustomer={selectedCustomer}
               selectedWarehouse={selectedWarehouse}
               warehouses={warehouses}
-              defaultPaymentMethod={paymentMethod}
-              onDefaultPaymentMethodChange={setPaymentMethod}
-              onItemPaymentMethodChange={setItemPaymentMethod}
-              onApplyToAll={applyPaymentMethodToAll}
               submitting={submitting}
               warehouseInventory={warehouseInventory}
               showValidation={showValidation}
@@ -377,6 +373,7 @@ export default function SalesIndex() {
               onSelectWarehouse={setSelectedWarehouse}
               onUpdateCart={updateCartItem}
               onRemoveFromCart={removeFromCart}
+              onItemPaymentMethodChange={setItemPaymentMethod}
               onNotesChange={setNotes}
               onConfirm={openReview}
               onCancel={handleCancel}

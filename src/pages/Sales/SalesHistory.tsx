@@ -3,14 +3,17 @@ import { useNavigate } from "react-router";
 import PageMeta from "../../components/common/PageMeta";
 import PageBreadcrumb from "../../components/common/PageBreadCrumb";
 import DataTable from "../../components/common/DataTable";
+import SearchInput from "../../components/common/SearchInput";
+import DatePicker from "../../components/form/date-picker";
 import Button from "../../components/ui/button/Button";
-import { PlusIcon } from "../../icons";
+import { PlusIcon, CloseIcon } from "../../icons";
 import { useToast } from "../../context/ToastContext";
 import { salesService } from "../../services/sales.service";
 import { customerService } from "../../services/customer.service";
 import { userService } from "../../services/user.service";
+import { warehouseService } from "../../services/warehouse.service";
 import { getErrorMessage } from "../../utils/error";
-import type { Sale, Customer, User } from "../../types";
+import type { Sale, Customer, User, Warehouse } from "../../types";
 import { getSaleColumns } from "./components/SaleTable";
 import SaleDetailModal from "./components/SaleDetailModal";
 
@@ -21,8 +24,12 @@ export default function SalesHistory() {
   const [sales, setSales] = useState<Sale[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [users, setUsers] = useState<User[]>([]);
+  const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
+  const [filterWarehouse, setFilterWarehouse] = useState<number | "">("");
+  const [filterDateFrom, setFilterDateFrom] = useState("");
+  const [filterDateTo, setFilterDateTo] = useState("");
 
   const [selectedSale, setSelectedSale] = useState<Sale | null>(null);
   const [showDetail, setShowDetail] = useState(false);
@@ -30,14 +37,16 @@ export default function SalesHistory() {
   const fetchData = useCallback(async () => {
     try {
       setLoading(true);
-      const [salesData, customersData, usersData] = await Promise.all([
+      const [salesData, customersData, usersData, warehousesData] = await Promise.all([
         salesService.getAll(0, 200),
         customerService.getAll(0, 1000),
         userService.getAll(0, 200),
+        warehouseService.getAll(0, 100),
       ]);
       setSales(salesData);
       setCustomers(customersData.items);
       setUsers(usersData);
+      setWarehouses(warehousesData);
     } catch (error) {
       const message = getErrorMessage(error, "Error al cargar las ventas.");
       showToast({ type: "error", message });
@@ -66,15 +75,49 @@ export default function SalesHistory() {
     return map;
   }, [users]);
 
+  const hasActiveFilters = filterWarehouse !== "" || filterDateFrom !== "" || filterDateTo !== "";
+
+  const activeFilterCount = [
+    filterWarehouse !== "",
+    filterDateFrom !== "",
+    filterDateTo !== "",
+    searchQuery.trim() !== "",
+  ].filter(Boolean).length;
+
   const filteredSales = useMemo(() => {
-    if (!searchQuery.trim()) return sales;
-    const query = searchQuery.toLowerCase();
-    return sales.filter((sale) => {
-      const customerName = customerMap.get(sale.customer_id)?.toLowerCase() ?? "";
-      const saleId = String(sale.id);
-      return customerName.includes(query) || saleId.includes(query);
-    });
-  }, [sales, searchQuery, customerMap]);
+    let result = sales;
+
+    if (filterWarehouse !== "") {
+      result = result.filter((sale) => sale.warehouse_id === filterWarehouse);
+    }
+
+    if (filterDateFrom !== "") {
+      result = result.filter((sale) => {
+        const saleDate = sale.sale_date.split("T")[0];
+        return saleDate >= filterDateFrom;
+      });
+    }
+
+    if (filterDateTo !== "") {
+      result = result.filter((sale) => {
+        const saleDate = sale.sale_date.split("T")[0];
+        return saleDate <= filterDateTo;
+      });
+    }
+
+    if (searchQuery.trim()) {
+      const query = searchQuery.toLowerCase();
+      result = result.filter((sale) => {
+        const customerName = customerMap.get(sale.customer_id)?.toLowerCase() ?? "";
+        const saleId = String(sale.id);
+        const notes = (sale.notes || "").toLowerCase();
+        const productNames = sale.items.map((i) => i.product_name.toLowerCase()).join(" ");
+        return customerName.includes(query) || saleId.includes(query) || notes.includes(query) || productNames.includes(query);
+      });
+    }
+
+    return result;
+  }, [sales, filterWarehouse, filterDateFrom, filterDateTo, searchQuery, customerMap]);
 
   const handleViewDetail = useCallback((sale: Sale) => {
     setSelectedSale(sale);
@@ -84,6 +127,12 @@ export default function SalesHistory() {
   const handleCloseDetail = useCallback(() => {
     setShowDetail(false);
     setSelectedSale(null);
+  }, []);
+
+  const clearFilters = useCallback(() => {
+    setFilterWarehouse("");
+    setFilterDateFrom("");
+    setFilterDateTo("");
   }, []);
 
   const columns = getSaleColumns(customerMap, userMap, handleViewDetail);
@@ -101,25 +150,70 @@ export default function SalesHistory() {
       <PageMeta title="Historial de Ventas | Paraiso Biker" description="Historial de ventas - Paraiso Biker" />
       <PageBreadcrumb pageTitle="Historial de Ventas" />
 
-      <DataTable<Sale>
-        columns={columns}
-        data={filteredSales}
-        loading={loading}
-        searchValue={searchQuery}
-        onSearchChange={setSearchQuery}
-        searchPlaceholder="Buscar por cliente o ID de venta..."
-        emptyMessage="No se encontraron ventas."
-        actions={
-          <Button
-            size="sm"
-            variant="primary"
-            startIcon={<PlusIcon />}
-            onClick={() => navigate("/sales/new")}
+      <div className="space-y-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
+          <select
+            value={filterWarehouse}
+            onChange={(e) => setFilterWarehouse(e.target.value ? Number(e.target.value) : "")}
+            className="h-11 rounded-lg border border-gray-300 bg-white px-3 text-sm dark:bg-gray-900 dark:border-gray-700 dark:text-white/90 focus:border-brand-300 focus:outline-none focus:ring-3 focus:ring-brand-500/20"
           >
-            Nueva Venta
-          </Button>
-        }
-      />
+            <option value="">Todos los almacenes</option>
+            {warehouses.map((w) => (
+              <option key={w.id} value={w.id}>{w.name}</option>
+            ))}
+          </select>
+
+          <DatePicker
+            mode="single"
+            value={filterDateFrom}
+            onChange={(val) => setFilterDateFrom(val || "")}
+            placeholder="Desde (YYYY-MM-DD)"
+          />
+          <DatePicker
+            mode="single"
+            value={filterDateTo}
+            onChange={(val) => setFilterDateTo(val || "")}
+            placeholder="Hasta (YYYY-MM-DD)"
+          />
+
+          <div className="w-full sm:w-48">
+            <SearchInput
+              title="Buscar por nombre de cliente, producto o ID de venta"
+              value={searchQuery}
+              onChange={setSearchQuery}
+              placeholder="Buscar por cliente, producto o ID..."
+            />
+          </div>
+
+          <div className="flex items-center gap-2 sm:ml-auto">
+            {hasActiveFilters && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={clearFilters}
+                startIcon={<CloseIcon />}
+              >
+                Limpiar{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}
+              </Button>
+            )}
+            <Button
+              size="sm"
+              variant="primary"
+              startIcon={<PlusIcon />}
+              onClick={() => navigate("/sales/new")}
+            >
+              Nueva Venta
+            </Button>
+          </div>
+        </div>
+
+        <DataTable<Sale>
+          columns={columns}
+          data={filteredSales}
+          loading={loading}
+          emptyMessage="No se encontraron ventas."
+        />
+      </div>
 
       <SaleDetailModal
         isOpen={showDetail}

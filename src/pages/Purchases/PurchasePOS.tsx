@@ -219,6 +219,11 @@ export default function PurchasePOS() {
             onAddToCart={addToCart}
             inCartIds={inCartIds}
             selectedWarehouse={selectedWarehouse}
+            onSelectWarehouse={setSelectedWarehouse}
+            warehouses={warehouses}
+            selectedSupplier={selectedSupplier}
+            onSelectSupplier={setSelectedSupplier}
+            suppliers={suppliers}
             canAddProducts={canAddProducts}
           />
         </div>

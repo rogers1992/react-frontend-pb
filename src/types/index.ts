@@ -720,6 +720,7 @@ export interface SalesReportRow {
   seller_name: string | null;
   payment_method: string;
   status: string;
+  products?: string;
   items_count: number;
   units_sold: number;
   subtotal: number;
@@ -759,6 +760,7 @@ export interface PurchaseReportRow {
   items_count: number;
   units_ordered: number;
   total_amount: number;
+  products?: string;
 }
 
 export interface CustomerReportRow {

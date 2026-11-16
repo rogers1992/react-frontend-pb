@@ -816,3 +816,22 @@ span.flatpickr-weekday,
     max-width: 320px !important;
   }
 }
+
+/*
+ * Prevent iOS Safari auto-zoom on form inputs.
+ * iOS automatically zooms in when a focused input has font-size < 16px.
+ * This rule overrides component-level text-sm/text-xs on mobile only.
+ */
+@media (max-width: 640px) {
+  input[type="text"],
+  input[type="number"],
+  input[type="email"],
+  input[type="password"],
+  input[type="search"],
+  input[type="tel"],
+  input[type="url"],
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}

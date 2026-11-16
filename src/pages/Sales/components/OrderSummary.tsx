@@ -1,7 +1,6 @@
 import { useMemo } from "react";
 import type { Customer, Warehouse, Product } from "../../../types";
 import CartItemRow from "./CartItemRow";
-import PaymentMethodSelector from "./PaymentMethodSelector";
 import Button from "../../../components/ui/button/Button";
 import { TAX_RATE, formatTaxLabel } from "../../../utils/tax";
 
@@ -19,7 +18,6 @@ interface OrderSummaryProps {
   selectedCustomer: Customer | null;
   selectedWarehouse: Warehouse | null;
   warehouses: Warehouse[];
-  defaultPaymentMethod: string;
   submitting: boolean;
   warehouseInventory: Map<number, number>;
   showValidation: boolean;
@@ -30,9 +28,7 @@ interface OrderSummaryProps {
   onSelectWarehouse: (w: Warehouse | null) => void;
   onUpdateCart: (productId: number, quantity: number, discount: number) => void;
   onRemoveFromCart: (productId: number) => void;
-  onDefaultPaymentMethodChange: (method: string) => void;
   onItemPaymentMethodChange: (productId: number, method: string) => void;
-  onApplyToAll: () => void;
   onNotesChange: (notes: string) => void;
   onConfirm: () => void;
   onCancel: () => void;
@@ -45,7 +41,6 @@ export default function OrderSummary({
   selectedCustomer,
   selectedWarehouse,
   warehouses,
-  defaultPaymentMethod,
   submitting,
   warehouseInventory,
   showValidation,
@@ -56,9 +51,7 @@ export default function OrderSummary({
   onSelectWarehouse,
   onUpdateCart,
   onRemoveFromCart,
-  onDefaultPaymentMethodChange,
   onItemPaymentMethodChange,
-  onApplyToAll,
   onNotesChange,
   onConfirm,
   onCancel,
@@ -94,17 +87,13 @@ export default function OrderSummary({
   }, [cart, hasOpenSession]);
 
   return (
-    <div className="sticky top-4 rounded-xl border border-gray-200 bg-white dark:border-white/[0.05] dark:bg-gray-800 p-5 space-y-5">
+    <div className="xl:fixed xl:top-20 xl:right-6 xl:w-[400px] rounded-xl border border-gray-200 bg-white dark:border-white/[0.05] dark:bg-gray-800 p-5 space-y-5 xl:z-30 xl:max-h-[calc(100vh-6rem)] xl:overflow-y-auto custom-scrollbar">
       <h3 className="text-lg font-semibold text-gray-800 dark:text-white/90">
         Resumen de Venta
       </h3>
 
-      <p className="text-xs text-gray-400 -mt-3">
-        <span className="text-error-500">*</span> Campos obligatorios
-      </p>
-
-      {/* Warehouse selector */}
-      <div>
+      {/* Warehouse selector (desktop only) */}
+      <div className="hidden lg:block">
         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
           Almacén <span className="text-error-500">*</span>
         </label>
@@ -134,8 +123,8 @@ export default function OrderSummary({
         )}
       </div>
 
-      {/* Customer selector */}
-      <div>
+      {/* Customer selector (desktop only) */}
+      <div className="hidden lg:block">
         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
           Cliente
         </label>
@@ -203,30 +192,6 @@ export default function OrderSummary({
             ))}
           </div>
         )}
-      </div>
-
-      {/* Default payment method + Apply to all */}
-      <div>
-        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-          Método de pago (por defecto) <span className="text-error-500">*</span>
-        </label>
-        <div className="flex gap-2 items-start">
-          <div className="flex-1">
-            <PaymentMethodSelector
-              value={defaultPaymentMethod}
-              onChange={onDefaultPaymentMethodChange}
-            />
-          </div>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={onApplyToAll}
-            disabled={cart.length === 0 || submitting}
-            className="whitespace-nowrap h-11"
-          >
-            Aplicar a todos
-          </Button>
-        </div>
       </div>
 
       {/* Grouped payment summary banner */}

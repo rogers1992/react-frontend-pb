@@ -114,9 +114,7 @@ export default function CartItemRow({
           </div>
         </div>
         <div className="flex items-center gap-1">
-          <span className="text-xs text-gray-500 dark:text-gray-400">
-            Descuento
-          </span>
+          <span className="text-xs text-gray-500 dark:text-gray-400">dto.</span>
           <span className="text-xs text-gray-400">Bs</span>
           <input
             type="number"
@@ -131,7 +129,9 @@ export default function CartItemRow({
 
       {/* Payment method selector */}
       <div className="flex items-center gap-2 pl-[52px]">
-        <span className="text-xs text-gray-500 dark:text-gray-400">Método:</span>
+        <span className="text-xs text-gray-500 dark:text-gray-400">
+          Método:
+        </span>
         <div className="flex gap-1">
           <button
             type="button"
@@ -142,7 +142,15 @@ export default function CartItemRow({
                 : "bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-400"
             }`}
           >
-            <svg className="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            <svg
+              className="size-3.5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
               <rect x="2" y="6" width="20" height="12" rx="2" />
               <circle cx="12" cy="12" r="3" />
               <path d="M6 12h.01M18 12h.01" />
@@ -158,7 +166,15 @@ export default function CartItemRow({
                 : "bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-400"
             }`}
           >
-            <svg className="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            <svg
+              className="size-3.5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
               <path d="M16 3h5v5" />
               <path d="M8 3H3v5" />
               <path d="M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3" />

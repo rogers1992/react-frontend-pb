@@ -12,6 +12,7 @@ interface SearchInputProps {
   debounceMs?: number;
   className?: string;
   storageKey?: string;
+  title?: string;
 }
 
 export default function SearchInput({
@@ -21,6 +22,7 @@ export default function SearchInput({
   debounceMs = 300,
   className,
   storageKey = "app_search_history",
+  title,
 }: SearchInputProps) {
   const [internalValue, setInternalValue] = useState(value);
   const [history, setHistory] = useState<string[]>([]);
@@ -96,6 +98,7 @@ export default function SearchInput({
       </svg>
       <input
         type="text"
+        title={title}
         value={internalValue}
         onChange={handleChange}
         onFocus={() => {
@@ -106,7 +109,7 @@ export default function SearchInput({
           setShowHistory(false);
         }}
         placeholder={placeholder}
-        className="h-11 w-full rounded-lg border border-gray-300 bg-transparent pl-10 pr-9 py-2.5 text-sm shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800"
+        className="h-11 w-full rounded-lg border border-gray-300 bg-transparent pl-10 pr-9 py-2.5 text-base sm:text-sm shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800"
       />
       {internalValue && (
         <button

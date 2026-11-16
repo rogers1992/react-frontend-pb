@@ -1,8 +1,9 @@
 import { useMemo } from "react";
 import SearchInput from "../../../components/common/SearchInput";
+import CategoryFilter from "../../../components/common/CategoryFilter";
 import { resolveImageUrl } from "../../../services/api";
-import { PlusIcon } from "../../../icons";
-import type { Product, Category, Warehouse } from "../../../types";
+import { PlusIcon, BoxCubeIcon, GroupIcon } from "../../../icons";
+import type { Product, Category, Warehouse, Supplier } from "../../../types";
 
 interface PurchaseProductGridProps {
   products: Product[];
@@ -14,6 +15,11 @@ interface PurchaseProductGridProps {
   onAddToCart: (product: Product) => void;
   inCartIds: Set<number>;
   selectedWarehouse: Warehouse | null;
+  onSelectWarehouse: (w: Warehouse | null) => void;
+  warehouses: Warehouse[];
+  selectedSupplier: Supplier | null;
+  onSelectSupplier: (s: Supplier | null) => void;
+  suppliers: Supplier[];
   canAddProducts: boolean;
 }
 
@@ -27,6 +33,11 @@ export default function PurchaseProductGrid({
   onAddToCart,
   inCartIds,
   selectedWarehouse,
+  onSelectWarehouse,
+  warehouses,
+  selectedSupplier,
+  onSelectSupplier,
+  suppliers,
   canAddProducts,
 }: PurchaseProductGridProps) {
   const filtered = useMemo(() => {
@@ -50,6 +61,55 @@ export default function PurchaseProductGrid({
 
   return (
     <div className="space-y-4">
+      {/* Mobile/tablet supplier + warehouse selectors (hidden on lg+) */}
+      <div className="lg:hidden flex flex-col gap-3">
+        <div className="relative">
+          <GroupIcon className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-gray-400 dark:text-gray-500" />
+          <select
+            value={selectedSupplier?.id ?? ""}
+            onChange={(e) => {
+              const s = suppliers.find((sp) => sp.id === Number(e.target.value));
+              onSelectSupplier(s ?? null);
+            }}
+            className={`w-full rounded-lg border bg-white pl-10 pr-3 py-2 text-base sm:text-sm dark:bg-gray-900 dark:text-white/90 focus:outline-hidden focus:ring-3 focus:ring-brand-500/20 ${
+              canAddProducts
+                ? "border-gray-300 dark:border-gray-700 focus:border-brand-300"
+                : "border-error-500 dark:border-error-500"
+            }`}
+          >
+            <option value="">Sin proveedor</option>
+            {suppliers.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="relative">
+          <BoxCubeIcon className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-gray-400 dark:text-gray-500" />
+          <select
+            value={selectedWarehouse?.id ?? ""}
+            onChange={(e) => {
+              const w = warehouses.find((wh) => wh.id === Number(e.target.value));
+              onSelectWarehouse(w ?? null);
+            }}
+            className={`w-full rounded-lg border bg-white pl-10 pr-3 py-2 text-base sm:text-sm dark:bg-gray-900 dark:text-white/90 focus:outline-hidden focus:ring-3 focus:ring-brand-500/20 ${
+              canAddProducts
+                ? "border-gray-300 dark:border-gray-700 focus:border-brand-300"
+                : "border-error-500 dark:border-error-500"
+            }`}
+          >
+            <option value="">Seleccionar almacén</option>
+            {warehouses.map((w) => (
+              <option key={w.id} value={w.id}>
+                {w.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
       {!canAddProducts && (
         <div className="rounded-lg bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-700 dark:bg-amber-500/10 dark:border-amber-500/30 dark:text-amber-400">
           Selecciona almacén y proveedor para agregar productos.
@@ -61,31 +121,11 @@ export default function PurchaseProductGrid({
         placeholder="Buscar por nombre, SKU o código de barras..."
       />
 
-      <div className="flex gap-2 overflow-x-auto pb-1 custom-scrollbar">
-        <button
-          onClick={() => onCategoryChange("all")}
-          className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-medium transition ${
-            selectedCategory === "all"
-              ? "bg-brand-500 text-white"
-              : "bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700"
-          }`}
-        >
-          Todos
-        </button>
-        {categories.map((cat) => (
-          <button
-            key={cat.id}
-            onClick={() => onCategoryChange(cat.id)}
-            className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-medium transition ${
-              selectedCategory === cat.id
-                ? "bg-brand-500 text-white"
-                : "bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700"
-            }`}
-          >
-            {cat.name}
-          </button>
-        ))}
-      </div>
+      <CategoryFilter
+        categories={categories}
+        selectedCategory={selectedCategory}
+        onCategoryChange={onCategoryChange}
+      />
 
       {filtered.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-16 text-gray-400">
