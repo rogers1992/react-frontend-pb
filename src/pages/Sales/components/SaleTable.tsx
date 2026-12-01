@@ -116,6 +116,45 @@ export function getSaleColumns(
       },
     },
     {
+      key: "productos",
+      header: "Productos",
+      sortable: false,
+      className: "max-w-[220px]",
+      render: (sale) => {
+        if (!sale.items || sale.items.length === 0) {
+          return <span className="text-gray-400 dark:text-gray-500">—</span>;
+        }
+        return (
+          <div className="flex flex-col gap-0.5">
+            {sale.items.map((i) => (
+              <div
+                key={i.product_id}
+                className="flex items-center justify-between gap-2"
+              >
+                <span className="text-gray-600 dark:text-gray-400 truncate">
+                  {i.product_name}
+                </span>
+                <span className="shrink-0 text-xs tabular-nums text-gray-500 dark:text-gray-400">
+                  {i.quantity}
+                </span>
+              </div>
+            ))}
+          </div>
+        );
+      },
+    },
+    {
+      key: "notes",
+      header: "Notas",
+      sortable: false,
+      className: "max-w-[200px]",
+      render: (sale) => (
+        <span className="break-words text-gray-500 dark:text-gray-400">
+          {sale.notes || "—"}
+        </span>
+      ),
+    },
+    {
       key: "actions",
       header: "Acciones",
       sortable: false,

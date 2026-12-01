@@ -50,23 +50,6 @@ function formatNumber(value: number | null | undefined): string {
   return Number(value).toLocaleString("es-MX");
 }
 
-// --- Status badge maps (shared across reports) ---
-
-const saleStatusLabels: Record<string, string> = {
-  completed: "Completada",
-  pending: "Pendiente",
-  cancelled: "Cancelada",
-};
-
-const saleStatusClasses: Record<string, string> = {
-  completed:
-    "bg-success-50 text-success-600 dark:bg-success-500/15 dark:text-success-500",
-  pending:
-    "bg-warning-50 text-warning-600 dark:bg-warning-500/15 dark:text-warning-500",
-  cancelled:
-    "bg-error-50 text-error-600 dark:bg-error-500/15 dark:text-error-500",
-};
-
 const purchaseStatusLabels: Record<string, string> = {
   pending: "Pendiente",
   received: "Recibida",
@@ -157,6 +140,35 @@ export function getSalesReportColumns(): Column<SalesReportRow>[] {
       ),
     },
     {
+      key: "products",
+      header: "Productos",
+      sortable: false,
+      className: "max-w-[220px]",
+      render: (r) => {
+        if (!r.products || r.products.trim() === "") {
+          return <span className="text-gray-400 dark:text-gray-500">—</span>;
+        }
+        const items = r.products.split(", ").map((p) => {
+          const [name, qty] = p.split("|");
+          return { name, quantity: parseInt(qty, 10) };
+        });
+        return (
+          <div className="flex flex-col gap-0.5">
+            {items.map((item, idx) => (
+              <div key={idx} className="flex items-center justify-between gap-2">
+                <span className="text-gray-600 dark:text-gray-400 truncate">
+                  {item.name}
+                </span>
+                <span className="shrink-0 text-xs tabular-nums text-gray-500 dark:text-gray-400">
+                  {item.quantity}
+                </span>
+              </div>
+            ))}
+          </div>
+        );
+      },
+    },
+    {
       key: "units_sold",
       header: "Unidades",
       sortable: true,
@@ -182,18 +194,6 @@ export function getSalesReportColumns(): Column<SalesReportRow>[] {
         <span className="font-semibold text-gray-800 dark:text-white/90">
           {formatCurrency(r.total_amount)}
         </span>
-      ),
-    },
-    {
-      key: "status",
-      header: "Estado",
-      sortable: true,
-      render: (r) => (
-        <StatusBadge
-          status={r.status}
-          labels={saleStatusLabels}
-          classes={saleStatusClasses}
-        />
       ),
     },
   ];
@@ -336,6 +336,35 @@ export function getPurchasesReportColumns(): Column<PurchaseReportRow>[] {
       header: "Almacén",
       sortable: false,
       render: (r) => r.warehouse_name ?? "—",
+    },
+    {
+      key: "products",
+      header: "Productos",
+      sortable: false,
+      className: "max-w-[220px]",
+      render: (r) => {
+        if (!r.products || r.products.trim() === "") {
+          return <span className="text-gray-400 dark:text-gray-500">—</span>;
+        }
+        const items = r.products.split(", ").map((p) => {
+          const [name, qty] = p.split("|");
+          return { name, quantity: parseInt(qty, 10) };
+        });
+        return (
+          <div className="flex flex-col gap-0.5">
+            {items.map((item, idx) => (
+              <div key={idx} className="flex items-center justify-between gap-2">
+                <span className="text-gray-600 dark:text-gray-400 truncate">
+                  {item.name}
+                </span>
+                <span className="shrink-0 text-xs tabular-nums text-gray-500 dark:text-gray-400">
+                  {item.quantity}
+                </span>
+              </div>
+            ))}
+          </div>
+        );
+      },
     },
     {
       key: "items_count",

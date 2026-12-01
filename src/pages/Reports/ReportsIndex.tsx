@@ -633,12 +633,12 @@ function renderTotalCells(
   switch (tab) {
     case "sales": {
       if (totals?.type !== "sales") return [];
-      // Columns: ID(1), Fecha(2), Cliente(3), Vendedor(4), Pago(5), Unidades(6), Subtotal(7), IVA(8), Total(9), Estado(10)
+      // Columns: ID(1), Fecha(2), Cliente(3), Vendedor(4), Almacén(5), Pago(6), Productos(7), Unidades(8), Subtotal(9), IVA(10), Total(11)
       cells.push(
-        <TableCell key="empty" colSpan={5}>
+        <TableCell key="empty" colSpan={6}>
           <span />
         </TableCell>,
-      ); // skip Fecha, Cliente, Vendedor, Almacén, Pago
+      ); // skip Fecha, Cliente, Vendedor, Almacén, Pago, Productos
       cells.push(
         <TableCell
           key="units"
@@ -666,11 +666,6 @@ function renderTotalCells(
       cells.push(
         <TableCell key="total" className="px-5 py-3 font-bold text-brand-500">
           <span>{formatCurrency(totals.total_amount)}</span>
-        </TableCell>,
-      );
-      cells.push(
-        <TableCell key="status">
-          <span />
         </TableCell>,
       );
       break;

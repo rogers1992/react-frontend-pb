@@ -347,7 +347,7 @@ export default function UserIndex() {
               </svg>
             </button>
           )}
-          {can("users", "update") && !isSelf(item) && (
+          {can("users", "update") && (
             <button
               onClick={(e) => {
                 e.stopPropagation();
