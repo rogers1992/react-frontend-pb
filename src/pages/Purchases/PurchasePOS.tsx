@@ -14,6 +14,7 @@ import type { Product, Category, Supplier, Warehouse, OrderCreate } from "../../
 import PurchaseProductGrid from "./components/PurchaseProductGrid";
 import PurchaseCartSummary from "./components/PurchaseCartSummary";
 import CartDrawer from "../../components/common/CartDrawer";
+import ConfirmDialog from "../../components/common/ConfirmDialog";
 import PurchaseReviewModal from "./components/PurchaseReviewModal";
 
 interface CartItem {
@@ -40,6 +41,7 @@ export default function PurchasePOS() {
   const [submitting, setSubmitting] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<number | "all">("all");
+  const [showCancelConfirm, setShowCancelConfirm] = useState(false);
 
   const prevWarehouseIdRef = useRef<number | null>(null);
 
@@ -187,17 +189,11 @@ export default function PurchasePOS() {
 
   const handleCancel = useCallback(() => {
     if (cart.length > 0) {
-      if (
-        window.confirm(
-          "¿Está seguro de cancelar la compra? Se perderán los productos agregados.",
-        )
-      ) {
-        clearCart();
-      }
+      setShowCancelConfirm(true);
     } else {
       navigate("/purchases");
     }
-  }, [cart.length, clearCart, navigate]);
+  }, [cart.length, navigate]);
 
   return (
     <>
@@ -261,6 +257,20 @@ export default function PurchasePOS() {
         expectedDate={expectedDate}
         onConfirm={confirmPurchase}
         onBack={() => setShowReview(false)}
+      />
+
+      <ConfirmDialog
+        isOpen={showCancelConfirm}
+        onClose={() => setShowCancelConfirm(false)}
+        onConfirm={() => {
+          setShowCancelConfirm(false);
+          clearCart();
+        }}
+        title="Cancelar compra"
+        message="¿Está seguro de cancelar la compra? Se perderán los productos agregados."
+        confirmText="Cancelar compra"
+        cancelText="Volver"
+        variant="warning"
       />
     </>
   );

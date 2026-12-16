@@ -8,7 +8,7 @@ import SearchInput from "../../components/common/SearchInput";
 import DatePicker from "../../components/form/date-picker";
 import Button from "../../components/ui/button/Button";
 import Badge from "../../components/ui/badge/Badge";
-import { PlusIcon, EyeIcon, CheckLineIcon, CloseLineIcon, CloseIcon } from "../../icons";
+import { PlusIcon, EyeIcon, CheckLineIcon, CloseLineIcon, CloseIcon, VoidCartIcon } from "../../icons";
 import { useToast } from "../../context/ToastContext";
 import { usePermissions } from "../../hooks/usePermissions";
 import { purchaseService } from "../../services/purchase.service";
@@ -16,8 +16,11 @@ import { supplierService } from "../../services/supplier.service";
 import { warehouseService } from "../../services/warehouse.service";
 import { userService } from "../../services/user.service";
 import { getErrorMessage } from "../../utils/error";
+import { toLocalDateString } from "../../utils/date";
 import type { Order, Supplier, Warehouse, UserWithRole } from "../../types";
 import PurchaseDetailModal from "./components/PurchaseDetailModal";
+import VoidOrderModal from "./components/VoidOrderModal";
+import ConfirmDialog from "../../components/common/ConfirmDialog";
 
 const statusLabels: Record<string, string> = {
   pending: "Pendiente",
@@ -61,6 +64,9 @@ export default function PurchaseHistory() {
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [showDetail, setShowDetail] = useState(false);
   const [actionLoading, setActionLoading] = useState<number | null>(null);
+  const [voidTarget, setVoidTarget] = useState<Order | null>(null);
+  const [cancelTarget, setCancelTarget] = useState<Order | null>(null);
+  const [receiveTarget, setReceiveTarget] = useState<Order | null>(null);
 
   const fetchData = useCallback(async () => {
     try {
@@ -130,14 +136,14 @@ export default function PurchaseHistory() {
 
     if (filterDateFrom !== "") {
       result = result.filter((order) => {
-        const orderDate = order.order_date.split("T")[0];
+        const orderDate = toLocalDateString(order.order_date);
         return orderDate >= filterDateFrom;
       });
     }
 
     if (filterDateTo !== "") {
       result = result.filter((order) => {
-        const orderDate = order.order_date.split("T")[0];
+        const orderDate = toLocalDateString(order.order_date);
         return orderDate <= filterDateTo;
       });
     }
@@ -165,43 +171,67 @@ export default function PurchaseHistory() {
     setSelectedOrder(null);
   }, []);
 
-  const handleReceive = useCallback(
-    async (order: Order) => {
-      if (!window.confirm(`¿Confirmar recepción de la orden #${order.id}? Esto actualizará el inventario.`)) {
-        return;
-      }
-      try {
-        setActionLoading(order.id);
-        await purchaseService.receive(order.id);
-        showToast({ type: "success", message: `Orden #${order.id} recibida. Inventario actualizado.` });
-        fetchData();
-      } catch (error) {
-        const message = getErrorMessage(error, "Error al recibir la orden.");
-        showToast({ type: "error", message });
-      } finally {
-        setActionLoading(null);
-      }
-    },
-    [showToast, fetchData],
-  );
+  const handleReceive = useCallback((order: Order) => {
+    setReceiveTarget(order);
+  }, []);
 
-  const handleCancel = useCallback(
-    async (order: Order) => {
-      if (!window.confirm(`¿Cancelar la orden #${order.id}?`)) return;
-      try {
-        setActionLoading(order.id);
-        await purchaseService.cancel(order.id);
-        showToast({ type: "success", message: `Orden #${order.id} cancelada.` });
-        fetchData();
-      } catch (error) {
-        const message = getErrorMessage(error, "Error al cancelar la orden.");
-        showToast({ type: "error", message });
-      } finally {
-        setActionLoading(null);
-      }
-    },
-    [showToast, fetchData],
-  );
+  const confirmReceive = useCallback(async () => {
+    if (!receiveTarget) return;
+    try {
+      setActionLoading(receiveTarget.id);
+      await purchaseService.receive(receiveTarget.id);
+      showToast({ type: "success", message: `Orden #${receiveTarget.id} recibida. Inventario actualizado.` });
+      setReceiveTarget(null);
+      fetchData();
+    } catch (error) {
+      const message = getErrorMessage(error, "Error al recibir la orden.");
+      showToast({ type: "error", message });
+    } finally {
+      setActionLoading(null);
+    }
+  }, [receiveTarget, showToast, fetchData]);
+
+  const handleCancel = useCallback((order: Order) => {
+    setCancelTarget(order);
+  }, []);
+
+  const confirmCancel = useCallback(async () => {
+    if (!cancelTarget) return;
+    try {
+      setActionLoading(cancelTarget.id);
+      await purchaseService.cancel(cancelTarget.id);
+      showToast({ type: "success", message: `Orden #${cancelTarget.id} cancelada.` });
+      setCancelTarget(null);
+      fetchData();
+    } catch (error) {
+      const message = getErrorMessage(error, "Error al cancelar la orden.");
+      showToast({ type: "error", message });
+    } finally {
+      setActionLoading(null);
+    }
+  }, [cancelTarget, showToast, fetchData]);
+
+  const handleVoid = useCallback((order: Order) => {
+    setVoidTarget(order);
+  }, []);
+
+  const confirmVoid = useCallback(async () => {
+    if (!voidTarget) return;
+    try {
+      setActionLoading(voidTarget.id);
+      await purchaseService.void(voidTarget.id);
+      showToast({ type: "success", message: `Orden #${voidTarget.id} anulada. Inventario revertido.` });
+      setVoidTarget(null);
+      setShowDetail(false);
+      setSelectedOrder(null);
+      fetchData();
+    } catch (error) {
+      const message = getErrorMessage(error, "Error al anular la orden.");
+      showToast({ type: "error", message });
+    } finally {
+      setActionLoading(null);
+    }
+  }, [voidTarget, showToast, fetchData]);
 
   const clearFilters = useCallback(() => {
     setStatusFilter("all");
@@ -326,17 +356,29 @@ export default function PurchaseHistory() {
               <button
                 onClick={() => handleCancel(order)}
                 disabled={actionLoading === order.id}
-                className="text-error-500 hover:text-error-600 disabled:opacity-40 transition p-1.5"
+                aria-label={`Cancelar orden #${order.id}`}
+                className="rounded-lg p-2 text-gray-500 hover:bg-error-50 hover:text-error-500 disabled:opacity-40 dark:text-gray-400 dark:hover:bg-error-500/15 dark:hover:text-error-400"
                 title="Cancelar orden"
               >
-                <CloseLineIcon className="size-4" />
+                <CloseLineIcon className="size-5" />
+              </button>
+            )}
+            {order.status === "received" && can("purchases", "delete") && (
+              <button
+                onClick={() => handleVoid(order)}
+                disabled={actionLoading === order.id}
+                aria-label={`Anular orden #${order.id}`}
+                className="rounded-lg p-2 text-gray-500 hover:bg-error-50 hover:text-error-500 disabled:opacity-40 dark:text-gray-400 dark:hover:bg-error-500/15 dark:hover:text-error-400"
+                title="Anular orden"
+              >
+                <VoidCartIcon className="size-5" />
               </button>
             )}
           </div>
         ),
       },
     ],
-    [supplierMap, warehouseMap, handleViewDetail, handleReceive, handleCancel, can, actionLoading],
+    [supplierMap, warehouseMap, handleViewDetail, handleReceive, handleCancel, handleVoid, can, actionLoading],
   );
 
   const selectedSupplierName = selectedOrder
@@ -347,6 +389,16 @@ export default function PurchaseHistory() {
     : "";
   const selectedCreatedBy = selectedOrder
     ? userMap.get(selectedOrder.created_by) ?? "Desconocido"
+    : "";
+
+  const voidSupplierName = voidTarget
+    ? supplierMap.get(voidTarget.supplier_id) ?? "Sin proveedor"
+    : "";
+  const voidWarehouseName = voidTarget
+    ? warehouseMap.get(voidTarget.warehouse_id) ?? "Desconocido"
+    : "";
+  const voidCreatedBy = voidTarget
+    ? userMap.get(voidTarget.created_by) ?? "Desconocido"
     : "";
 
   return (
@@ -440,6 +492,44 @@ export default function PurchaseHistory() {
         warehouseName={selectedWarehouseName}
         createdByName={selectedCreatedBy}
         onClose={handleCloseDetail}
+        onVoid={() => selectedOrder && handleVoid(selectedOrder)}
+        canVoid={can("purchases", "delete")}
+        voidLoading={selectedOrder ? actionLoading === selectedOrder.id : false}
+      />
+
+      <VoidOrderModal
+        isOpen={voidTarget !== null}
+        order={voidTarget}
+        supplierName={voidSupplierName}
+        warehouseName={voidWarehouseName}
+        createdByName={voidCreatedBy}
+        onClose={() => setVoidTarget(null)}
+        onConfirm={confirmVoid}
+        loading={voidTarget ? actionLoading === voidTarget.id : false}
+      />
+
+      <ConfirmDialog
+        isOpen={cancelTarget !== null}
+        onClose={() => setCancelTarget(null)}
+        onConfirm={confirmCancel}
+        title="Cancelar orden"
+        message={`¿Cancelar la orden #${cancelTarget?.id}? La orden ya no podrá recibir stock.`}
+        confirmText="Cancelar orden"
+        cancelText="Volver"
+        variant="danger"
+        loading={cancelTarget ? actionLoading === cancelTarget.id : false}
+      />
+
+      <ConfirmDialog
+        isOpen={receiveTarget !== null}
+        onClose={() => setReceiveTarget(null)}
+        onConfirm={confirmReceive}
+        title="Confirmar recepción"
+        message={`¿Confirmar recepción de la orden #${receiveTarget?.id}? Esto actualizará el inventario.`}
+        confirmText="Confirmar recepción"
+        cancelText="Volver"
+        variant="warning"
+        loading={receiveTarget ? actionLoading === receiveTarget.id : false}
       />
     </>
   );

@@ -1,6 +1,6 @@
 import { Modal } from "../../../components/ui/modal";
 import Button from "../../../components/ui/button/Button";
-import { CloseIcon } from "../../../icons";
+import { CloseIcon, VoidCartIcon } from "../../../icons";
 import type { Sale } from "../../../types";
 import { formatTaxLabel } from "../../../utils/tax";
 
@@ -10,6 +10,9 @@ interface SaleDetailModalProps {
   customerName: string;
   sellerName: string;
   onClose: () => void;
+  onVoid?: () => void;
+  canVoid?: boolean;
+  voidLoading?: boolean;
 }
 
 const paymentLabels: Record<string, string> = {
@@ -30,7 +33,16 @@ const statusClasses: Record<string, string> = {
   cancelled: "bg-error-50 text-error-600 dark:bg-error-500/15 dark:text-error-500",
 };
 
-export default function SaleDetailModal({ isOpen, sale, customerName, sellerName, onClose }: SaleDetailModalProps) {
+export default function SaleDetailModal({
+  isOpen,
+  sale,
+  customerName,
+  sellerName,
+  onClose,
+  onVoid,
+  canVoid,
+  voidLoading,
+}: SaleDetailModalProps) {
   if (!sale) return null;
 
   // ISO strings with Z suffix are parsed as UTC; toLocaleDateString converts to browser's local timezone
@@ -155,10 +167,24 @@ export default function SaleDetailModal({ isOpen, sale, customerName, sellerName
         </div>
       </div>
 
-      <div className="flex justify-end mt-6">
-        <Button variant="outline" size="sm" onClick={onClose}>
-          Cerrar
-        </Button>
+      <div className="flex justify-between mt-6">
+        {sale.status === "completed" && canVoid && onVoid && (
+          <Button
+            variant="outline"
+            size="sm"
+            startIcon={<VoidCartIcon />}
+            onClick={onVoid}
+            disabled={voidLoading}
+            className="text-error-500 ring-error-300 hover:bg-error-50 hover:text-error-600 dark:text-error-400 dark:ring-error-700 dark:hover:bg-error-900/20"
+          >
+            {voidLoading ? "Anulando..." : "Anular"}
+          </Button>
+        )}
+        <div className="ml-auto">
+          <Button variant="outline" size="sm" onClick={onClose}>
+            Cerrar
+          </Button>
+        </div>
       </div>
     </Modal>
   );

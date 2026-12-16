@@ -40,4 +40,17 @@ export const salesService = {
     const response = await api.post<Sale>('/sales', data);
     return response.data;
   },
+
+  /**
+   * Cancel/void a completed sale
+   *
+   * This endpoint:
+   * - Sets sale status to 'cancelled'
+   * - Restores inventory (adds stock back)
+   * - Returns the updated sale
+   */
+  cancel: async (id: number): Promise<Sale> => {
+    const response = await api.patch<Sale>(`/sales/${id}/cancel`);
+    return response.data;
+  },
 };

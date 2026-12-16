@@ -8,18 +8,22 @@ import DatePicker from "../../components/form/date-picker";
 import Button from "../../components/ui/button/Button";
 import { PlusIcon, CloseIcon } from "../../icons";
 import { useToast } from "../../context/ToastContext";
+import { usePermissions } from "../../hooks/usePermissions";
 import { salesService } from "../../services/sales.service";
 import { customerService } from "../../services/customer.service";
 import { userService } from "../../services/user.service";
 import { warehouseService } from "../../services/warehouse.service";
 import { getErrorMessage } from "../../utils/error";
+import { toLocalDateString } from "../../utils/date";
 import type { Sale, Customer, User, Warehouse } from "../../types";
 import { getSaleColumns } from "./components/SaleTable";
 import SaleDetailModal from "./components/SaleDetailModal";
+import VoidSaleModal from "./components/VoidSaleModal";
 
 export default function SalesHistory() {
   const navigate = useNavigate();
   const { showToast } = useToast();
+  const { can } = usePermissions();
 
   const [sales, setSales] = useState<Sale[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
@@ -33,6 +37,8 @@ export default function SalesHistory() {
 
   const [selectedSale, setSelectedSale] = useState<Sale | null>(null);
   const [showDetail, setShowDetail] = useState(false);
+  const [actionLoading, setActionLoading] = useState<number | null>(null);
+  const [voidTarget, setVoidTarget] = useState<Sale | null>(null);
 
   const fetchData = useCallback(async () => {
     try {
@@ -93,14 +99,14 @@ export default function SalesHistory() {
 
     if (filterDateFrom !== "") {
       result = result.filter((sale) => {
-        const saleDate = sale.sale_date.split("T")[0];
+        const saleDate = toLocalDateString(sale.sale_date);
         return saleDate >= filterDateFrom;
       });
     }
 
     if (filterDateTo !== "") {
       result = result.filter((sale) => {
-        const saleDate = sale.sale_date.split("T")[0];
+        const saleDate = toLocalDateString(sale.sale_date);
         return saleDate <= filterDateTo;
       });
     }
@@ -129,13 +135,39 @@ export default function SalesHistory() {
     setSelectedSale(null);
   }, []);
 
+  const handleVoid = useCallback((sale: Sale) => {
+    setVoidTarget(sale);
+  }, []);
+
+  const handleCloseVoid = useCallback(() => {
+    setVoidTarget(null);
+  }, []);
+
+  const confirmVoid = useCallback(async () => {
+    if (!voidTarget) return;
+    try {
+      setActionLoading(voidTarget.id);
+      await salesService.cancel(voidTarget.id);
+      showToast({ type: "success", message: `Venta #${voidTarget.id} anulada. Inventario restaurado.` });
+      setVoidTarget(null);
+      setShowDetail(false);
+      setSelectedSale(null);
+      fetchData();
+    } catch (error) {
+      const message = getErrorMessage(error, "Error al anular la venta.");
+      showToast({ type: "error", message });
+    } finally {
+      setActionLoading(null);
+    }
+  }, [voidTarget, showToast, fetchData]);
+
   const clearFilters = useCallback(() => {
     setFilterWarehouse("");
     setFilterDateFrom("");
     setFilterDateTo("");
   }, []);
 
-  const columns = getSaleColumns(customerMap, userMap, handleViewDetail);
+  const columns = getSaleColumns(customerMap, userMap, handleViewDetail, handleVoid, can("sales", "delete"), actionLoading);
 
   const customerName = selectedSale
     ? customerMap.get(selectedSale.customer_id) ?? "Cliente General"
@@ -143,6 +175,14 @@ export default function SalesHistory() {
 
   const sellerName = selectedSale
     ? userMap.get(selectedSale.user_id) ?? "Desconocido"
+    : "";
+
+  const voidCustomerName = voidTarget
+    ? customerMap.get(voidTarget.customer_id) ?? "Cliente General"
+    : "";
+
+  const voidSellerName = voidTarget
+    ? userMap.get(voidTarget.user_id) ?? "Desconocido"
     : "";
 
   return (
@@ -221,6 +261,19 @@ export default function SalesHistory() {
         customerName={customerName}
         sellerName={sellerName}
         onClose={handleCloseDetail}
+        onVoid={() => selectedSale && handleVoid(selectedSale)}
+        canVoid={can("sales", "delete")}
+        voidLoading={selectedSale ? actionLoading === selectedSale.id : false}
+      />
+
+      <VoidSaleModal
+        isOpen={voidTarget !== null}
+        sale={voidTarget}
+        customerName={voidCustomerName}
+        sellerName={voidSellerName}
+        onClose={handleCloseVoid}
+        onConfirm={confirmVoid}
+        loading={voidTarget ? actionLoading === voidTarget.id : false}
       />
     </>
   );

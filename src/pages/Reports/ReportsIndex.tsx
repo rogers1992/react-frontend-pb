@@ -62,6 +62,28 @@ const TABS: { key: ReportType; label: string }[] = [
 
 const VALID_TABS = TABS.map((t) => t.key);
 
+// Status options per tab. "all" is the explicit opt-in that also shows
+// voided/cancelled records; the default (per tab) only shows the
+// realized ones.
+const STATUS_OPTIONS: Record<"sales" | "purchases", { value: string; label: string }[]> = {
+  sales: [
+    { value: "all", label: "Todos" },
+    { value: "completed", label: "Completada" },
+    { value: "cancelled", label: "Cancelada" },
+  ],
+  purchases: [
+    { value: "all", label: "Todos" },
+    { value: "received", label: "Recibida" },
+    { value: "pending", label: "Pendiente" },
+    { value: "cancelled", label: "Cancelada" },
+  ],
+};
+
+const DEFAULT_STATUS: Record<"sales" | "purchases", string> = {
+  sales: "completed",
+  purchases: "received",
+};
+
 const downloadableFilenames: Record<ReportType, string> = {
   sales: "reporte_ventas.csv",
   inventory: "reporte_inventario.csv",
@@ -243,6 +265,7 @@ export default function ReportsIndex() {
           rows = await reportsService.getSales({
             from,
             to,
+            ...(statusFilter ? { status: statusFilter } : {}),
             ...(selectedWarehouseIds.length > 0 && selectedWarehouseIds.length < warehouses.length
               ? { warehouse_id: selectedWarehouseIds }
               : {}),
@@ -314,7 +337,11 @@ export default function ReportsIndex() {
   ]);
 
   useEffect(() => {
-    setStatusFilter("");
+    setStatusFilter(
+      activeTab === "sales" || activeTab === "purchases"
+        ? DEFAULT_STATUS[activeTab]
+        : "",
+    );
   }, [activeTab]);
 
   useEffect(() => {
@@ -349,7 +376,10 @@ export default function ReportsIndex() {
         threshold_days?: number;
         warehouse_id?: number[];
       } = { from, to };
-      if (activeTab === "purchases" && statusFilter) {
+      if (
+        (activeTab === "purchases" || activeTab === "sales") &&
+        statusFilter
+      ) {
         params.status = statusFilter;
       }
       if (activeTab === "slow-moving") {
@@ -399,7 +429,7 @@ export default function ReportsIndex() {
     "sellers",
   ].includes(activeTab);
   const showWarehouseFilter = ["sales", "profit", "profit-summary"].includes(activeTab);
-  const showStatusFilter = ["purchases"].includes(activeTab);
+  const showStatusFilter = ["sales", "purchases"].includes(activeTab);
   const showThresholdFilter = ["slow-moving"].includes(activeTab);
   const showSummaryPeriodFilter = ["profit-summary"].includes(activeTab);
 
@@ -499,10 +529,13 @@ export default function ReportsIndex() {
                   onChange={(e) => setStatusFilter(e.target.value)}
                   className="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-3 text-sm text-gray-700 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 sm:w-[180px]"
                 >
-                  <option value="">Todos</option>
-                  <option value="pending">Pendiente</option>
-                  <option value="received">Recibida</option>
-                  <option value="cancelled">Cancelada</option>
+                  {STATUS_OPTIONS[
+                    activeTab === "sales" ? "sales" : "purchases"
+                  ].map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
                 </select>
               </div>
             )}
@@ -633,12 +666,12 @@ function renderTotalCells(
   switch (tab) {
     case "sales": {
       if (totals?.type !== "sales") return [];
-      // Columns: ID(1), Fecha(2), Cliente(3), Vendedor(4), Almacén(5), Pago(6), Productos(7), Unidades(8), Subtotal(9), IVA(10), Total(11)
+      // Columns: ID(1), Fecha(2), Estado(3), Cliente(4), Vendedor(5), Almacén(6), Pago(7), Productos(8), Unidades(9), Subtotal(10), IVA(11), Total(12)
       cells.push(
-        <TableCell key="empty" colSpan={6}>
+        <TableCell key="empty" colSpan={7}>
           <span />
         </TableCell>,
-      ); // skip Fecha, Cliente, Vendedor, Almacén, Pago, Productos
+      ); // skip Fecha, Estado, Cliente, Vendedor, Almacén, Pago, Productos
       cells.push(
         <TableCell
           key="units"

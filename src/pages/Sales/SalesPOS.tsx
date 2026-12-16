@@ -18,6 +18,7 @@ import { TAX_RATE } from "../../utils/tax";
 import ProductGrid from "./components/ProductGrid";
 import OrderSummary from "./components/OrderSummary";
 import CartDrawer from "../../components/common/CartDrawer";
+import ConfirmDialog from "../../components/common/ConfirmDialog";
 import ReceiptModal from "./components/ReceiptModal";
 import SaleReviewModal from "./components/SaleReviewModal";
 import ProductDetailModal from "./components/ProductDetailModal";
@@ -47,6 +48,7 @@ export default function SalesIndex() {
   const [showReview, setShowReview] = useState(false);
   const [showValidation, setShowValidation] = useState(false);
   const [showReceipt, setShowReceipt] = useState(false);
+  const [showCancelConfirm, setShowCancelConfirm] = useState(false);
   const [lastSales, setLastSales] = useState<Sale[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -166,7 +168,7 @@ export default function SalesIndex() {
         );
       }
       const isWholesale = !!selectedWarehouse?.is_wholesale && product.wholesale_price != null;
-      return [...prev, { product, quantity, discount: 0, isWholesale, paymentMethod: "efectivo" }];
+      return [...prev, { product, quantity, discount: 0, isWholesale, paymentMethod: "" }];
     });
   }, [selectedWarehouse]);
 
@@ -213,13 +215,18 @@ export default function SalesIndex() {
 
   const openReview = useCallback(() => {
     if (cart.length === 0) return;
+    const missingPayment = cart.some((i) => !i.paymentMethod);
+    if (missingPayment) {
+      showToast({ type: "error", message: "Selecciona un método de pago para cada producto." });
+      return;
+    }
     setShowValidation(true);
     if (!selectedWarehouse) {
       showToast({ type: "error", message: "Selecciona un almacén." });
       return;
     }
     setShowReview(true);
-  }, [cart.length, selectedWarehouse, showToast]);
+  }, [cart, selectedWarehouse, showToast]);
 
   const confirmSale = useCallback(async () => {
     setShowReview(false);
@@ -291,11 +298,9 @@ export default function SalesIndex() {
 
   const handleCancel = useCallback(() => {
     if (cart.length > 0) {
-      if (window.confirm("¿Está seguro de cancelar la venta? Se perderán los productos agregados.")) {
-        clearCart();
-      }
+      setShowCancelConfirm(true);
     }
-  }, [cart.length, clearCart]);
+  }, [cart.length]);
 
   const cartTotal = useMemo(() =>
     cart.reduce((sum, item) => {
@@ -401,6 +406,20 @@ export default function SalesIndex() {
         sellerName={user ? `${user.first_name} ${user.last_name}` : "Sistema"}
         onClose={() => setShowReceipt(false)}
         onNewSale={handleNewSale}
+      />
+
+      <ConfirmDialog
+        isOpen={showCancelConfirm}
+        onClose={() => setShowCancelConfirm(false)}
+        onConfirm={() => {
+          setShowCancelConfirm(false);
+          clearCart();
+        }}
+        title="Cancelar venta"
+        message="¿Está seguro de cancelar la venta? Se perderán los productos agregados."
+        confirmText="Cancelar venta"
+        cancelText="Volver"
+        variant="warning"
       />
 
       <ProductDetailModal

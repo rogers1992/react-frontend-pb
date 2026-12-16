@@ -1,4 +1,4 @@
-import { EyeIcon } from "../../../icons";
+import { EyeIcon, VoidCartIcon } from "../../../icons";
 import type { Column } from "../../../components/common/DataTable";
 import type { Sale } from "../../../types";
 import Button from "../../../components/ui/button/Button";
@@ -45,6 +45,9 @@ export function getSaleColumns(
   customerMap: Map<number, string>,
   userMap: Map<number, string>,
   onViewDetail: (sale: Sale) => void,
+  onVoid?: (sale: Sale) => void,
+  canVoid?: boolean,
+  actionLoading?: number | null,
 ): Column<Sale>[] {
   return [
     {
@@ -159,14 +162,27 @@ export function getSaleColumns(
       header: "Acciones",
       sortable: false,
       render: (sale) => (
-        <Button
-          variant="outline"
-          size="sm"
-          startIcon={<EyeIcon />}
-          onClick={() => onViewDetail(sale)}
-        >
-          Ver
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            startIcon={<EyeIcon />}
+            onClick={() => onViewDetail(sale)}
+          >
+            Ver
+          </Button>
+          {sale.status === "completed" && canVoid && onVoid && (
+            <button
+              onClick={() => onVoid(sale)}
+              disabled={actionLoading === sale.id}
+              aria-label={`Anular venta #${sale.id}`}
+              className="rounded-lg p-2 text-gray-500 hover:bg-error-50 hover:text-error-500 disabled:opacity-40 dark:text-gray-400 dark:hover:bg-error-500/15 dark:hover:text-error-400"
+              title="Anular venta"
+            >
+              <VoidCartIcon className="size-5" />
+            </button>
+          )}
+        </div>
       ),
     },
   ];

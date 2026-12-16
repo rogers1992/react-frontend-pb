@@ -29,6 +29,7 @@ import { ReactComponent as AngleRightIcon } from "./angle-right.svg?react";
 import { ReactComponent as PencilIcon } from "./pencil.svg?react";
 import { ReactComponent as CheckLineIcon } from "./check-line.svg?react";
 import { ReactComponent as CloseLineIcon } from "./close-line.svg?react";
+import { ReactComponent as VoidCartIcon } from "./void-cart.svg?react";
 import { ReactComponent as ChevronDownIcon } from "./chevron-down.svg?react";
 import { ReactComponent as ChevronUpIcon } from "./chevron-up.svg?react";
 import { ReactComponent as PaperPlaneIcon } from "./paper-plane.svg?react";
@@ -99,6 +100,7 @@ export {
   PencilIcon,
   CheckLineIcon,
   CloseLineIcon,
+  VoidCartIcon,
   ChevronDownIcon,
   PaperPlaneIcon,
   EnvelopeIcon,

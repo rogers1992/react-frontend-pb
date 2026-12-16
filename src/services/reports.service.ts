@@ -20,6 +20,7 @@ export interface SalesReportFilters {
   seller_id?: number;
   customer_id?: number;
   warehouse_id?: number[];
+  status?: string;
 }
 
 export interface PurchaseReportFilters {

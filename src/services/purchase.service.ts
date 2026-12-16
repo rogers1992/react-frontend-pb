@@ -45,4 +45,17 @@ export const purchaseService = {
   delete: async (id: number): Promise<void> => {
     await api.delete(`/purchases/${id}`);
   },
+
+  /**
+   * Void a received purchase order
+   *
+   * This endpoint:
+   * - Sets order status to 'cancelled'
+   * - Reverses inventory (subtracts received stock)
+   * - Returns the updated order
+   */
+  void: async (id: number): Promise<Order> => {
+    const response = await api.patch<Order>(`/purchases/${id}/void`);
+    return response.data;
+  },
 };

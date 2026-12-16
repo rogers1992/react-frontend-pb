@@ -1,6 +1,6 @@
 import { Modal } from "../../../components/ui/modal";
 import Button from "../../../components/ui/button/Button";
-import { CloseIcon } from "../../../icons";
+import { CloseIcon, VoidCartIcon } from "../../../icons";
 import type { Order } from "../../../types";
 
 interface PurchaseDetailModalProps {
@@ -10,6 +10,9 @@ interface PurchaseDetailModalProps {
   warehouseName: string;
   createdByName: string;
   onClose: () => void;
+  onVoid?: () => void;
+  canVoid?: boolean;
+  voidLoading?: boolean;
 }
 
 const statusLabels: Record<string, string> = {
@@ -48,6 +51,9 @@ export default function PurchaseDetailModal({
   warehouseName,
   createdByName,
   onClose,
+  onVoid,
+  canVoid,
+  voidLoading,
 }: PurchaseDetailModalProps) {
   if (!order) return null;
 
@@ -151,10 +157,24 @@ export default function PurchaseDetailModal({
         </div>
       </div>
 
-      <div className="flex justify-end mt-6">
-        <Button variant="outline" size="sm" onClick={onClose}>
-          Cerrar
-        </Button>
+      <div className="flex justify-between mt-6">
+        {order.status === "received" && canVoid && onVoid && (
+          <Button
+            variant="outline"
+            size="sm"
+            startIcon={<VoidCartIcon />}
+            onClick={onVoid}
+            disabled={voidLoading}
+            className="text-error-500 ring-error-300 hover:bg-error-50 hover:text-error-600 dark:text-error-400 dark:ring-error-700 dark:hover:bg-error-900/20"
+          >
+            {voidLoading ? "Anulando..." : "Anular"}
+          </Button>
+        )}
+        <div className="ml-auto">
+          <Button variant="outline" size="sm" onClick={onClose}>
+            Cerrar
+          </Button>
+        </div>
       </div>
     </Modal>
   );

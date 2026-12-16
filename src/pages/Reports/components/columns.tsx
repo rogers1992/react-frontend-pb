@@ -1,4 +1,5 @@
 import type { Column } from "../../../components/common/DataTable";
+import { formatCalendarDate } from "../../../utils/date";
 import type {
   ABCReportRow,
   CustomerReportRow,
@@ -65,6 +66,21 @@ const purchaseStatusClasses: Record<string, string> = {
     "bg-error-50 text-error-600 dark:bg-error-500/15 dark:text-error-500",
 };
 
+const saleStatusLabels: Record<string, string> = {
+  completed: "Completada",
+  pending: "Pendiente",
+  cancelled: "Cancelada",
+};
+
+const saleStatusClasses: Record<string, string> = {
+  completed:
+    "bg-success-50 text-success-600 dark:bg-success-500/15 dark:text-success-500",
+  pending:
+    "bg-warning-50 text-warning-600 dark:bg-warning-500/15 dark:text-warning-500",
+  cancelled:
+    "bg-error-50 text-error-600 dark:bg-error-500/15 dark:text-error-500",
+};
+
 const paymentLabels: Record<string, string> = {
   efectivo: "Efectivo",
   transferencia: "Transferencia",
@@ -112,6 +128,18 @@ export function getSalesReportColumns(): Column<SalesReportRow>[] {
       header: "Fecha",
       sortable: true,
       render: (r) => <span>{formatDate(r.sale_date)}</span>,
+    },
+    {
+      key: "status",
+      header: "Estado",
+      sortable: true,
+      render: (r) => (
+        <StatusBadge
+          status={r.status}
+          labels={saleStatusLabels}
+          classes={saleStatusClasses}
+        />
+      ),
     },
     {
       key: "customer_name",
@@ -838,7 +866,7 @@ export function getProfitSummaryColumns(): Column<ProfitSummaryRow>[] {
       key: "period_label",
       header: "Período",
       sortable: true,
-      render: (r) => <span>{formatDateOnly(r.period_label)}</span>,
+      render: (r) => <span>{formatCalendarDate(r.period_label)}</span>,
     },
     {
       key: "sales_count",
